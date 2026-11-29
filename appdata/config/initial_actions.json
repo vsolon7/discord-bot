@@ -1053,5 +1053,20 @@
       ],
       "tag": "DateOnWeekday"
     }
+  ],
+  [
+    "date:advent_of_code",
+    {
+      "contents": "The advent of code has begun! https://adventofcode.com/",
+      "tag": "SendAnnouncement"
+    },
+    {
+      "contents": [
+        12,
+        1,
+        "05:00:00"
+      ],
+      "tag": "Yearly"
+    }
   ]
 ]
