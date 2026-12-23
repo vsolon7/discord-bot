@@ -7,6 +7,7 @@ module Vesbot.Utils
   , forM
   , forM_
   , fromBot
+  , fromBlacklistUser
   , showT
   , find
   , traverse_
@@ -32,6 +33,8 @@ import Control.Monad (void, forM, forM_)
 import Data.List (find)
 import Data.Foldable (traverse_)
 
+import qualified Data.Set as S
+
 
 showT :: Show a => a -> T.Text
 showT = T.show
@@ -39,6 +42,10 @@ showT = T.show
 
 fromBot :: Message -> Bool
 fromBot = userIsBot . messageAuthor
+
+
+fromBlacklistUser :: S.Set UserId -> Message -> Bool
+fromBlacklistUser bl mess = let uid = userId . messageAuthor $ mess in uid `S.member` bl
 
 
 maybeToEither :: a -> Maybe b -> Either a b

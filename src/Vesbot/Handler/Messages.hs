@@ -1,7 +1,7 @@
 {-# LANGUAGE OverloadedStrings #-}
 module Vesbot.Handler.Messages where
 
-import Vesbot.Utils (liftIO, fromBot, forM_, threadDelay, announce, showT)
+import Vesbot.Utils (liftIO, fromBot, fromBlacklistUser, forM_, threadDelay, announce, showT)
 import Vesbot.Logging as Logging (log, LogType(..))
 import Vesbot.Config (Config(..), Env(..), DropTableRates(..))
 import Vesbot.Activity (updateMessageActivity)
@@ -20,7 +20,7 @@ import System.Random.Stateful (uniformRM, globalStdGen)
 messageHandler :: Config -> Env -> Message -> DiscordHandler ()
 messageHandler cfg env =
   \msg ->
-    if fromBot msg
+    if fromBot msg || fromBlacklistUser (cfgBlacklist cfg) msg
       then return ()
     else do
       -- | Lucky emoji dice rolls

@@ -26,6 +26,7 @@ import qualified Data.Text as T
 import qualified Data.Text.IO as TIO
 import GHC.Generics (Generic)
 import Text.Read (readMaybe)
+import qualified Data.Set as S
 
 --TODO: asdfasdf
 data CurrencyConfig = CurrencyConfig
@@ -45,6 +46,7 @@ data Config = Config
   , cfgCurrencyInfo :: CurrencyConfig
   , cfgRareEmoji :: [RareEmoji]
   , cfgDropTableRates :: DropTableRates
+  , cfgBlacklist :: S.Set UserId
   }
 
 data Env = Env
@@ -58,24 +60,34 @@ data InitialAction = InitialAction ActionId Action Schedule
 
 _DATABASE_FILE :: FilePath
 _DATABASE_FILE = "appdata/database/data.db"
+
 _SCHEDULER_DATABASE_FILE :: FilePath
 _SCHEDULER_DATABASE_FILE = "appdata/scheduler/scheduler.db"
+
 _RESPONSES_FILE :: FilePath
 _RESPONSES_FILE = "appdata/config/responses.json"
+
 _INITIAL_ACTIONS_FILE :: FilePath
 _INITIAL_ACTIONS_FILE = "appdata/config/initial_actions.json"
+
 _ANNOUNCEMENT_CHANNEL_ID_CONFIG_FILE :: FilePath
 _ANNOUNCEMENT_CHANNEL_ID_CONFIG_FILE = "appdata/config/announcement_channel_id"
+
 _CURRENCY_CONFIG_FILE :: FilePath
 _CURRENCY_CONFIG_FILE = "appdata/config/currency_info.json"
+
 _RARE_EMOJI_FILE :: FilePath
 _RARE_EMOJI_FILE = "appdata/config/rare_emojis.json"
+
 _DROP_TABLE_RATES :: Int -> Int
 _DROP_TABLE_RATES n
-  | n == 0 = 850
+  | n == 0 = 1600
   | n == 1 = 3
   | n > 0 = 2
   | otherwise = 0
+
+_BLACKLIST_FILE :: FilePath
+_BLACKLIST_FILE = "appdata/config/blacklist.txt"
 
 getToken :: IO T.Text
 getToken = TIO.readFile "../discord-bot-apidata/token"
@@ -106,6 +118,8 @@ initBot = do
   cc <- parseJSON _CURRENCY_CONFIG_FILE :: IO CurrencyConfig
   reds <- parseJSON _RARE_EMOJI_FILE :: IO [RareEmojiData]
 
+  bl <- buildBlacklist _BLACKLIST_FILE :: IO (S.Set UserId)
+
   let validateRareEmoji red
         | rareEmojiDataChance red < 0 = do
             Logging.log Error "Rare emoji chance sent to <0."
@@ -118,7 +132,7 @@ initBot = do
 
   let rates = DropTableRates _DROP_TABLE_RATES
 
-  return (t, Env conn s, Config gid krs acid cc res rates)
+  return (t, Env conn s, Config gid krs acid cc res rates bl)
 
 scheduleJSONActions :: [InitialAction] -> Scheduler Action -> IO ()
 scheduleJSONActions as scheduler =
@@ -137,3 +151,16 @@ readAnnouncementChannelId file = do
       Logging.log Info $
         "Successfully parsed the announcement channel ID in " <> T.pack _ANNOUNCEMENT_CHANNEL_ID_CONFIG_FILE <> "."
       return acid
+
+buildBlacklist :: FilePath -> IO (S.Set UserId)
+buildBlacklist file = do
+  idsText <- lines <$> readFile file
+  case sequence (map readMaybe idsText) of
+    Nothing -> do
+      Logging.log Error $
+        "Could not parse the user IDs in " <> T.pack _BLACKLIST_FILE <> "."
+      error "fatal error"
+    Just ids -> do
+      Logging.log Info $
+        "Successfully parsed the user IDs in " <> T.pack _BLACKLIST_FILE <> "."
+      return (S.fromList ids)
