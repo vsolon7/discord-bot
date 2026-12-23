@@ -81,7 +81,7 @@ _RARE_EMOJI_FILE = "appdata/config/rare_emojis.json"
 
 _DROP_TABLE_RATES :: Int -> Int
 _DROP_TABLE_RATES n
-  | n == 0 = 1600
+  | n == 0 = 3200
   | n == 1 = 3
   | n > 0 = 2
   | otherwise = 0
